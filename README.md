@@ -33,6 +33,29 @@ python app.py
 Open **http://127.0.0.1:5050**. Your `.env` still works: URL, key and model are read from it unless
 you override them in Settings. The v1 files are kept in `backup_v1/`.
 
+## Deploy on Vercel
+
+The app deploys as a Flask app with no build settings. The PC running the model still has to be on,
+with `start-public.bat` running, because Vercel only hosts the chat app, not the model.
+
+1. **Add a database** so chats are kept. Vercel's disk is read-only and reset between runs.
+   In the Vercel project, open **Storage → Create Database → Neon (Postgres)** and connect it; that
+   adds `DATABASE_URL` for you. Any Postgres works (Supabase, for example): paste its connection
+   string as `DATABASE_URL`. Without one, the app still runs, but chats disappear when Vercel restarts it.
+2. **Add environment variables** under **Settings → Environment Variables**:
+
+   | Name | Value |
+   |---|---|
+   | `LLM_BASE_URL` | your ngrok URL, ending in `/v1` |
+   | `LLM_API_KEY` | the key from `api-key.txt` |
+   | `LLM_MODEL` | `qwen4` (a label only) |
+   | `APP_PASSWORD` | a password; **required**, the app won't run on Vercel without it |
+
+3. **Redeploy** (pushing to `main` does this automatically). Open the URL and sign in with any
+   username and your `APP_PASSWORD`.
+
+On Vercel, Run Python is turned off, and a reply can run for at most 5 minutes (Hobby plan limit).
+
 ## Tools need `--jinja`
 
 llama-server only accepts tools when it's started with `--jinja`. If your start script doesn't pass
@@ -66,7 +89,8 @@ The browser asks for a username and password; any username works.
 app.py        Routes: chats, settings, personas, file reading, the streaming chat
 llm.py        Talks to llama-server: streaming, thinking, tool-call loop, /props server info
 tools.py      Web search, read web page, calculator, time, Python
-store.py      SQLite storage (data/chats.db)
+store.py      Storage: SQLite (data/chats.db) on your Mac, Postgres when DATABASE_URL is set
+vercel.json   Vercel function settings (5-minute limit, files to leave out)
 files.py      Text extraction from PDF, Word, CSV, code
 templates/    Page
 static/       app.js, style.css, fonts, icons, bundled libraries (works offline)

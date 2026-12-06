@@ -4,3 +4,4 @@ python-dotenv>=1.0
 ddgs>=9.0
 pypdf>=4.0
 beautifulsoup4>=4.12
+psycopg[binary,pool]>=3.2

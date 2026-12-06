@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+api-key.txt
+public-url.txt
+
+# local chat database
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Python / tools
+.venv/
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.vercel/
+
+# macOS
+.DS_Store
+
+# old copies
+backup_v1/

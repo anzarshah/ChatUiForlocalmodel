@@ -34,7 +34,8 @@ from store import Store  # noqa: E402
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024  # uploads and image attachments
-DB = Store(Path(os.getenv("CHAT_DB", HERE / "data" / "chats.db")))
+IS_VERCEL = bool(os.getenv("VERCEL"))
+DB = Store.from_env(HERE)
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 MAX_ATTACHMENTS = 10
 ACTIVE: dict[str, dict] = {}  # chat_id -> {"cancel": Event, "resp": upstream response}
@@ -58,10 +59,22 @@ def cancel_stream(chat_id: str) -> bool:
 
 # --------------------------------------------------------------------------- helpers
 
+SETUP_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local Chat: set a password</title>
+<body style="font:16px/1.6 system-ui,sans-serif;max-width:620px;margin:12vh auto;padding:0 20px;color:#15202B;background:#EEF1F4">
+<h1 style="font-size:24px">Set a password before using this deployment</h1>
+<p>This app sends messages to the model on your PC with your API key, so it won't run on a public
+Vercel address without a password.</p>
+<p>In Vercel, open <b>Settings → Environment Variables</b>, add <code>APP_PASSWORD</code>, then redeploy.
+When the browser asks to sign in, any username works with that password.</p></body>"""
+
+
 @app.before_request
 def require_password():
-    """Optional HTTP Basic auth (set APP_PASSWORD in .env when you open the app to your network)."""
+    """HTTP Basic auth when APP_PASSWORD is set. Required on Vercel (the URL is public)."""
     if not APP_PASSWORD:
+        if IS_VERCEL:
+            return Response(SETUP_PAGE, 503, mimetype="text/html")
         return None
     auth = request.authorization
     if auth and auth.password and hmac.compare_digest(auth.password, APP_PASSWORD):
@@ -79,9 +92,14 @@ def public_settings(s: dict) -> dict:
     return out
 
 
+def tool_available(name: str) -> bool:
+    # Running model-written code inside a public serverless function isn't something to allow.
+    return not (IS_VERCEL and name == "run_python")
+
+
 def tool_catalog() -> list[dict]:
-    return [{"name": n, "label": tools.LABELS[n], "description": tools.SPECS[n]["function"]["description"]}
-            for n in tools.ORDER]
+    return [{"name": n, "label": tools.LABELS[n], "description": tools.SPECS[n]["function"]["description"],
+             "available": tool_available(n)} for n in tools.ORDER]
 
 
 def make_title(text: str) -> str:
@@ -160,7 +178,7 @@ def manifest():
 def bootstrap():
     return jsonify(settings=public_settings(DB.get_settings()), personas=DB.list_personas(),
                    tools=tool_catalog(), server=llm.SERVER_INFO or None,
-                   password_protected=bool(APP_PASSWORD))
+                   password_protected=bool(APP_PASSWORD), storage=DB.kind, hosted=IS_VERCEL)
 
 
 @app.put("/api/settings")
@@ -340,7 +358,7 @@ def chat():
     persona = DB.get_persona(chat_row.get("persona_id")) or DB.get_persona(settings.get("default_persona_id"))
     tool_names = []
     if opts.get("tools", settings.get("tools_on")):
-        tool_names = [n for n in tools.ORDER if settings["tools"].get(n)]
+        tool_names = [n for n in tools.ORDER if settings["tools"].get(n) and tool_available(n)]
     convo = llm.build_messages(system_prompt(persona, tool_names), history)
     params = {
         "temperature": settings.get("temperature"),

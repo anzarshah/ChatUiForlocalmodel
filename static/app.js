@@ -161,6 +161,9 @@
   function renderChatList() {
     const list = $('#chat-list');
     list.innerHTML = '';
+    if (S.storage === 'ephemeral') {
+      list.append(el('div', { class: 'list-empty', text: 'Chats on this deployment reset when Vercel restarts the app. Add a database (DATABASE_URL) to keep them.' }));
+    }
     if (!S.chats.length) {
       list.append(el('div', { class: 'list-empty', text: $('#search').value ? 'No chats match that search.' : 'Your chats will show up here.' }));
       return;
@@ -1076,9 +1079,12 @@
     for (const t of S.tools) {
       const id = `tool-${t.name}`;
       const cb = el('input', { type: 'checkbox', id, value: t.name });
-      cb.checked = !!S.settings.tools[t.name];
+      cb.checked = !!S.settings.tools[t.name] && t.available !== false;
+      cb.disabled = t.available === false;
       const row = el('label', { class: 'tool-row', for: id }, cb, el('b', { text: t.label }), el('p', { text: TOOL_HELP[t.name] || t.description }));
-      if (t.name === 'run_python') {
+      if (t.available === false) {
+        row.append(el('p', { class: 'warn', text: 'Not available on the Vercel deployment. It works when you run the app on your Mac.' }));
+      } else if (t.name === 'run_python') {
         row.append(el('p', { class: 'warn', text: 'The code runs on this Mac under your user account, in a temporary folder with a 30-second limit. Only turn this on if you’re comfortable with that.' }));
       }
       box.append(row);
@@ -1185,6 +1191,7 @@
     S.personas = b.personas;
     S.tools = b.tools;
     S.server = b.server;
+    S.storage = b.storage;
     fillPersonaSelects();
     $('#think').checked = S.settings.think !== false;
     $('#tools').checked = !!S.settings.tools_on;
