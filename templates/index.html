@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Local Chat</title>
+  <meta name="theme-color" content="#EEF1F4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E151B" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/hljs-light.min.css') }}" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/hljs-dark.min.css') }}" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex/katex.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20.5 11.5-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5zM14 3.5V8h4.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.5 5.3 3.5 8.5s-1 6.1-3.5 8.5c-2.5-2.4-3.5-5.3-3.5-8.5s1-6.1 3.5-8.5z"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7M8.5 12h1M12 12h1M15 12h.5M8.5 16h1M12 16h1M15 16h.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.7 4.1 2.4 5.8 6.5 6.5-4.1.7-5.8 2.4-6.5 6.5-.7-4.1-2.4-5.8-6.5-6.5 4.1-.7 5.8-2.4 6.5-6.5z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Chats">
+    <div class="side-head">
+      <span class="brand"><img src="{{ url_for('static', filename='icon-192.png') }}" alt="" width="22" height="22">Local Chat</span>
+      <button class="icon-btn" id="hide-sidebar" type="button" title="Hide sidebar"><svg><use href="#i-sidebar"/></svg></button>
+    </div>
+    <button class="new-chat" id="new-chat" type="button">
+      <svg><use href="#i-plus"/></svg><span>New chat</span><kbd id="kbd-new">Ctrl K</kbd>
+    </button>
+    <label class="search">
+      <svg><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="Search chats" autocomplete="off">
+    </label>
+    <nav class="chat-list" id="chat-list"></nav>
+
+    <button class="machine" id="machine" type="button" title="Check the model server again">
+      <span class="machine-top"><span class="led" id="led"></span><span id="machine-state">Checking the model server</span></span>
+      <span class="machine-file" id="machine-file">–</span>
+      <span class="machine-stats">
+        <span><small>Context</small><b id="m-ctx">–</b></span>
+        <span><small>Speed</small><b id="m-speed">–</b></span>
+        <span><small>Images</small><b id="m-vision">–</b></span>
+      </span>
+    </button>
+    <button class="side-link" id="open-settings" type="button"><svg><use href="#i-gear"/></svg>Settings</button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="show-sidebar" type="button" title="Show sidebar"><svg><use href="#i-sidebar"/></svg></button>
+      <h1 class="chat-title" id="chat-title" tabindex="0" title="Rename chat">New chat</h1>
+      <div class="top-actions">
+        <select id="persona" class="persona" title="Persona for this chat"></select>
+        <button class="icon-btn" id="export" type="button" title="Download this chat as Markdown"><svg><use href="#i-download"/></svg></button>
+        <button class="icon-btn danger-hover" id="delete-chat" type="button" title="Delete this chat"><svg><use href="#i-trash"/></svg></button>
+      </div>
+    </header>
+
+    <main class="scroller" id="scroller">
+      <section class="empty" id="empty">
+        <h2>Ask your model</h2>
+        <p id="empty-sub">It runs on your PC. Nothing here goes to a cloud AI.</p>
+        <div class="starters">
+          <button type="button" data-prompt="Search the web for this week's most important AI model releases and summarize them with links." data-tools="1">
+            <svg><use href="#i-globe"/></svg><span><b>Search the web</b>Summarize this week's AI model releases, with links</span>
+          </button>
+          <button type="button" data-prompt="Summarize this document: an overview, the key points, and any numbers or action items." data-attach="1">
+            <svg><use href="#i-file"/></svg><span><b>Summarize a document</b>Attach a PDF, Word file, CSV or code</span>
+          </button>
+          <button type="button" data-prompt="Write a Python function that parses dates written in mixed formats, then run it on a few tricky examples to check it works." data-tools="1">
+            <svg><use href="#i-code"/></svg><span><b>Write and test code</b>Have it write Python and run it</span>
+          </button>
+          <button type="button" data-prompt="Explain how mixture-of-experts language models work, with a simple analogy and the main trade-offs.">
+            <svg><use href="#i-spark"/></svg><span><b>Explain a concept</b>How mixture-of-experts models work</span>
+          </button>
+        </div>
+      </section>
+      <div class="thread" id="thread"></div>
+    </main>
+
+    <footer class="composer-wrap">
+      <form class="composer" id="composer">
+        <div class="chips" id="chips"></div>
+        <textarea id="input" rows="1" placeholder="Message your model" autocomplete="off"></textarea>
+        <div class="composer-bar">
+          <button class="icon-btn" id="attach" type="button" title="Attach files or images"><svg><use href="#i-clip"/></svg></button>
+          <button class="icon-btn" id="mic" type="button" title="Dictate" hidden><svg><use href="#i-mic"/></svg></button>
+          <label class="switch" title="Let the model think before answering. Off is faster.">
+            <input type="checkbox" id="think"><span class="track"></span><span>Thinking</span>
+          </label>
+          <label class="switch" title="Let the model search the web, read pages, calculate and more">
+            <input type="checkbox" id="tools"><span class="track"></span><span>Tools</span>
+          </label>
+          <span class="gauge" id="gauge" hidden title="How much of the model's context window this chat uses">
+            <span class="gauge-bar"><span id="gauge-fill"></span></span><span id="gauge-text"></span>
+          </span>
+          <button class="send" id="send" type="submit" title="Send" disabled>
+            <svg class="i-send"><use href="#i-up"/></svg><svg class="i-stop"><use href="#i-stop"/></svg>
+          </button>
+        </div>
+      </form>
+      <input type="file" id="file-input" multiple hidden>
+    </footer>
+  </div>
+</div>
+
+<div class="drop" id="drop"><div>Drop files to attach them</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="settings" class="settings">
+  <form method="dialog" id="settings-form">
+    <header class="settings-head">
+      <h2>Settings</h2>
+      <button class="icon-btn" id="s-close" type="button" title="Close"><svg><use href="#i-x"/></svg></button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="connection" aria-selected="true">Connection</button>
+      <button type="button" role="tab" data-tab="generation">Generation</button>
+      <button type="button" role="tab" data-tab="personas">Personas</button>
+      <button type="button" role="tab" data-tab="tools">Tools</button>
+    </div>
+
+    <section class="tab-panel" data-panel="connection">
+      <label class="field">Server URL
+        <input id="s-url" type="url" spellcheck="false" placeholder="https://your-tunnel.ngrok-free.dev/v1">
+      </label>
+      <label class="field">API key
+        <input id="s-key" type="password" spellcheck="false" autocomplete="off">
+        <span class="hint" id="s-key-hint"></span>
+      </label>
+      <label class="field">Model name
+        <input id="s-model" list="model-list" spellcheck="false">
+        <datalist id="model-list"></datalist>
+        <span class="hint">llama-server answers with whatever model it loaded; this name is only a label.</span>
+      </label>
+      <div class="test-row">
+        <button type="button" class="btn" id="s-test">Test connection</button>
+      </div>
+      <div class="test-result" id="s-test-result" hidden></div>
+    </section>
+
+    <section class="tab-panel" data-panel="generation" hidden>
+      <div class="field-grid">
+        <label class="field">Temperature
+          <input id="s-temp" type="number" min="0" max="2" step="0.05" inputmode="decimal">
+        </label>
+        <label class="field">Top-p
+          <input id="s-topp" type="number" min="0" max="1" step="0.05" inputmode="decimal">
+        </label>
+        <label class="field">Max reply length (tokens)
+          <input id="s-max" type="number" min="1" step="1" inputmode="numeric" placeholder="No limit">
+        </label>
+      </div>
+      <p class="hint">Leave a field empty to use the server's default. The Thinking and Tools switches live next to the message box and are remembered.</p>
+      <label class="field">Persona for new chats
+        <select id="s-default-persona"></select>
+      </label>
+    </section>
+
+    <section class="tab-panel" data-panel="personas" hidden>
+      <p class="hint">A persona is the system prompt a chat starts with. Pick one per chat from the menu at the top.</p>
+      <div id="persona-editor" class="persona-editor"></div>
+      <button type="button" class="btn" id="add-persona"><svg><use href="#i-plus"/></svg>Add persona</button>
+    </section>
+
+    <section class="tab-panel" data-panel="tools" hidden>
+      <p class="hint">With Tools on, the model can choose to use these. Tools need llama-server started with <code>--jinja</code>; if it isn't, replies come back without tools and say so.</p>
+      <div id="tool-list" class="tool-list"></div>
+    </section>
+
+    <footer class="settings-foot">
+      <span class="hint" id="s-status"></span>
+      <button type="button" class="btn ghost" id="s-cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="s-save" value="save">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<script src="{{ url_for('static', filename='vendor/marked.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/purify.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/highlight.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/katex/katex.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

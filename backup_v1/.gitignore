@@ -1,0 +1,5 @@
+.env
+api-key.txt
+public-url.txt
+.venv/
+__pycache__/

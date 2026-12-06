@@ -1,0 +1,6 @@
+flask>=3.0
+requests>=2.31
+python-dotenv>=1.0
+ddgs>=9.0
+pypdf>=4.0
+beautifulsoup4>=4.12
